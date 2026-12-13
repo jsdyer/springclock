@@ -1,16 +1,15 @@
-"""Exercise the built starter at a project subpath in Chromium."""
+"""Exercise the static application and navigation at a project subpath."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import os
 import shutil
 import tempfile
-import sys
 import threading
+import csv
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-from build import build
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -18,76 +17,91 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def verify(page, base, screenshots):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(base,wait_until="domcontentloaded")
+    page.locator("#compare").wait_for(state="visible")
+    assert "11.5 days" in page.locator("#summary").inner_text()
+    assert "May 24" in page.locator("#visual").inner_text()
+    assert "14 days" in page.locator("#difference").inner_text()
+    assert "PlantWatch" in page.locator("#evidence").inner_text()
+    page.screenshot(path=str(screenshots/"desktop.png"),full_page=True)
+    page.locator("#next").click()
+    assert "1999" in page.url
+    page.locator("#play").click()
+    page.locator("#play").click()
+    assert page.locator("#play").inner_text()=="Play"
+    page.locator('#trace button[value="2016"]').click()
+    assert page.locator("#year").input_value()=="2016"
+    assert page.locator("#next").is_disabled()
+    with page.expect_download() as info:
+        page.locator("#export").click()
+    with info.value.path().open(encoding="utf-8") as file:
+        rows=list(csv.reader(file))
+        assert len(rows)==13 and rows[0][0]=="Event" and rows[1][1]=="1998"
+        assert rows[-1][1]=="2016" and len(rows[0])==len(rows[-1])
+    page.locator("#kind").select_option("frog")
+    page.locator("#name").select_option("Wood Frog")
+    page.locator("#a").select_option("MB")
+    page.locator("#b").select_option("ON")
+    page.reload(wait_until="domcontentloaded")
+    page.locator("#compare").wait_for(state="visible")
+    assert page.locator("#a").input_value()=="MB" and page.locator("#b").input_value()=="ON"
+    assert page.locator("#name").input_value()=="Wood Frog"
+    page.set_viewport_size({"width":390,"height":844})
+    page.locator("#kind").select_option("ice")
+    assert not page.locator("#species").is_visible()
+    assert page.locator("#year").bounding_box()["y"]<844
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    page.screenshot(path=str(screenshots/"mobile.png"),full_page=True)
+    page.locator("#canada").click()
+    assert page.locator("#country .regionRow").count()==6
+    assert "chart=canada" in page.url
+    page.locator("#country button",has_text="Nova Scotia").click()
+    assert page.locator("#b").input_value()=="NS"
+    assert page.locator("#year").input_value()=="2004"
+    page.locator("#years").click()
+    page.locator("#b").select_option("solo")
+    page.locator("#a").select_option("ON")
+    page.locator("#year").select_option("1900")
+    assert "IceWatch" in page.locator("#evidence").inner_text()
+    page.locator('[data-view="calendar"]').click()
+    page.locator("#calYear").select_option("2004")
+    assert page.locator("#season button").count()>5
+    page.locator("#season button").first.click()
+    assert page.locator("#year").input_value()=="2004"
+    page.set_viewport_size({"width":320,"height":720})
+    page.locator('[data-view="guess"]').click()
+    page.locator("#choices button").first.click()
+    assert page.locator("#answer .region").count()==2
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    page.locator("#inspect").click()
+    assert page.locator("#compare").is_visible()
+    page.locator("#reset").click()
+    page.locator("#name").select_option("Yarrow")
+    assert page.locator("#play").is_disabled()
+    assert not errors,errors
+
+
 def main():
-    screenshots = ROOT / "browser-checks"
+    screenshots=ROOT/"browser-checks"
     screenshots.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory() as temporary:
-        shutil.copytree(ROOT / "dist", Path(temporary) / "example-tool")
-        example = Path(temporary) / "preset-fixture"
-        example.mkdir()
-        shutil.copytree(ROOT / "web", example / "web")
-        shutil.copytree(ROOT / "examples/common-pages", example / "common-pages")
-        for name in ("tool.json", "README.md"):
-            shutil.copyfile(ROOT / name, example / name)
-        build(example)
-        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=temporary))
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+    with tempfile.TemporaryDirectory() as folder:
+        shutil.copytree(ROOT/"dist",Path(folder)/"springclock")
+        server=ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=folder))
+        threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
-                page = browser.new_page(viewport={"width": 1280, "height": 1000})
-                errors = []
-                page.on("pageerror", lambda error: errors.append(str(error)))
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").input_value() == "Halifax\nLangley\nHalifax\nVancouver"
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert "1 duplicate removed" in page.locator("#status").inner_text()
-                page.locator("#input").fill('<img src=x onerror="alert(1)">\n<img src=x onerror="alert(1)">')
-                assert page.locator("#output").input_value() == '<img src=x onerror="alert(1)">'
-                assert page.locator("img").count() == 0
-                page.locator("#clear").click()
-                assert page.locator("#output").input_value() == ""
-                assert "Paste one item per line" in page.locator("#status").inner_text()
-                page.locator("#sample").click()
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                page.screenshot(path=str(screenshots / "desktop.png"), full_page=True)
-                page.set_viewport_size({"width": 390, "height": 844})
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").bounding_box()["y"] < 844
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
-                page.goto(f"http://127.0.0.1:{server.server_port}/preset-fixture/dist/remove-duplicate-cities/")
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                page.locator("#input").fill("Surrey\nSurrey\nOttawa")
-                assert page.locator("#output").input_value() == "Surrey\nOttawa"
-                page.get_by_role("button", name="Restore example").click()
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                for mode in ("light", "dark"):
-                    page.emulate_media(color_scheme=mode)
-                    for theme in ("forest", "clay", "orchid", "lagoon", "cobalt"):
-                        ratios = page.evaluate("""theme => {
-                          document.documentElement.dataset.theme = theme;
-                          function luminance(rgb) {
-                            const values = rgb.match(/[0-9]+/g).slice(0,3).map(n => n/255)
-                              .map(c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
-                            return .2126*values[0]+.7152*values[1]+.0722*values[2];
-                          }
-                          return [['body','body'],['#status','section'],['#input','#input'],['#sample','#sample']]
-                            .map(([fg,bg]) => {
-                              const a=luminance(getComputedStyle(document.querySelector(fg)).color);
-                              const b=luminance(getComputedStyle(document.querySelector(bg)).backgroundColor);
-                              return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-                            });
-                        }""", theme)
-                        assert min(ratios) >= 4.5, (theme, mode, ratios)
-                assert not errors, errors
+                browser=p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+                page=browser.new_page(viewport={"width":1280,"height":920})
+                page.set_default_timeout(10000)
+                verify(page,f"http://127.0.0.1:{server.server_port}/springclock/",screenshots)
                 browser.close()
-            print("Browser checks passed: project subpath, sample, clear, safe text and mobile layout")
         finally:
             server.shutdown()
+    print("Passed regional comparison, calendar, guessing game, CSV export, link reload and phone checks")
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     main()

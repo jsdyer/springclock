@@ -1,16 +1,25 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "springclock",
+  "title": "Spring Clock",
+  "description": "Compare when Canadians reported flowers, new leaves, frog calls and disappearing ice. Pick a species and two regions, then replay the years they share.",
+  "category": "places",
+  "tags": [
+    "spring",
+    "Canada",
+    "flowers",
+    "frogs",
+    "ice",
+    "plant phenology",
+    "NatureWatch",
+    "seasons"
+  ],
+  "icon": "calendar-days",
+  "url": "/springclock/",
+  "source": "https://github.com/jsdyer/springclock",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "snapshot",
+    "detail": "Canadian PlantWatch, FrogWatch and IceWatch observations from the NatureWatch archive of August 31, 2026."
   }
 }
