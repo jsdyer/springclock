@@ -7,7 +7,7 @@
   <title>Compare Canadian bloom dates, frog calls and ice breakup · CoolCode</title>
   <link rel="icon" href="/assets/browser-icons/springclock.svg">
   <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./app.mjs?v=plants1"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
@@ -47,6 +47,7 @@
   <main id="main" class="wrap" tabindex="-1">
     <noscript>Enable JavaScript for the interactive charts. Visit the <a href="https://www.naturewatch.ca/download/">NatureWatch source archive</a>.</noscript>
     <p id="loading" role="status">Loading historical observations…</p>
+    <p hidden class="card" id="missing-report" role="status">We couldn’t match this species, event, region and year in the archive. <a href="./">Choose another report</a></p>
     <section id="compare" aria-label="Compare two regions" hidden>
       <div class="filters">
         <label>Event<select id="kind"></select></label>
@@ -55,6 +56,7 @@
         <label class="right">Compare with<select id="b"></select></label>
       </div>
       <p id="coverage" class="note"></p>
+      <div id="plant-atlas" hidden></div>
       <div class="readout">
         <article class="card">
           <div class="clock">

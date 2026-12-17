@@ -96,6 +96,35 @@ def render_page(page, tool, asset_prefix):
     return add_search_metadata(page, tool, category="EducationalApplication")
 
 
+def plant_index(names, seasons):
+    """Publish only named events with actual qualifying regional observations."""
+    import re
+    taxa = {}
+    species = set()
+    for name, (taxon, botanical) in names.items():
+        if (not re.fullmatch(r'[0-9]+', taxon) or not re.fullmatch('[A-Z][a-z]+ [a-z][a-z-]+', botanical)
+                or taxon in taxa or botanical in species):
+            raise ValueError('Ambiguous PlantWatch name or VASCAN ID')
+        events = {}
+        for series in seasons['series']:
+            if series['kind'] not in ('bloom', 'mid', 'leaf') or series['name'] != name:
+                continue
+            if series['kind'] in events:
+                raise ValueError('Duplicate PlantWatch event')
+            events[series['kind']] = years = {}
+            for region, rows in series['regions'].items():
+                values = [row[0] for row in rows]
+                if (not values or region not in seasons['regions'] or sorted(set(values)) != values
+                        or any(row[1] < seasons['minimum'] for row in rows)):
+                    raise ValueError('Review the qualifying PlantWatch years')
+                years[region] = values[-1]
+        if not events:
+            raise ValueError('No matching PlantWatch event for ' + name)
+        taxa[taxon] = dict(species=botanical, name=name, events=events)
+        species.add(botanical)
+    return dict(schema=1, edition=seasons['edition'], taxa=taxa)
+
+
 def build(root=ROOT):
     tool = metadata(root)
     output = root / "dist"
@@ -107,6 +136,11 @@ def build(root=ROOT):
     with tempfile.TemporaryDirectory(prefix="coolcode-tool-") as temporary:
         stage = Path(temporary) / "site"
         shutil.copytree(web, stage)
+        if is_coolcode(tool):
+            data = stage / 'data'
+            public = plant_index(json.loads((data / 'plant-names.json').read_text()),
+                                 json.loads((data / 'seasons.json').read_text()))
+            (data / 'plant-links.json').write_text(json.dumps(public, ensure_ascii=False, separators=(',', ':'))+'\n')
         index = stage / "index.html"
         page = index.read_text(encoding="utf-8")
         common = read_common_pages(root)

@@ -22,6 +22,9 @@ def verify(page, base, screenshots):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base,wait_until="domcontentloaded")
     page.locator("#compare").wait_for(state="visible")
+    assert page.locator("#plant-atlas a").evaluate_all("(links)=>links.map(a=>a.getAttribute('href'))")==[
+        "/plantatlas/?taxon=4644&species=Cornus+canadensis&province=NS#native",
+        "/plantatlas/?taxon=4644&species=Cornus+canadensis&province=NL#native"]
     assert "11.5 days" in page.locator("#summary").inner_text()
     assert "May 24" in page.locator("#visual").inner_text()
     assert "14 days" in page.locator("#difference").inner_text()

@@ -174,3 +174,5 @@ footer{padding-block:1rem 2rem}
   .region,.card{break-inside:avoid}
   .hero,.card{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+#plant-atlas{background:var(--pale);color:var(--pine);display:flex;align-items:center;gap:.45rem 1.2rem;flex-wrap:wrap;padding:.7rem 1rem;border-radius:.75rem;margin:0 0 1rem}
+#plant-atlas a{font-weight:650;color:inherit;text-decoration:underline}

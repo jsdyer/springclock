@@ -1,3 +1,5 @@
+import {matchesReport,plantLinks} from './plants.mjs';
+let plantNames={};
 import {agency, labels, presets, defaultPreset, days, number, midpoint, day, dateText, select, almanac, challenges, regionsByDate, csv} from './model.mjs';
 const $=id=>document.getElementById(id);
 function node(tag, text, cls='') {
@@ -33,6 +35,8 @@ function updateURL() {
 }
 function goto(mode) {
   stop();
+  $('missing-report').hidden=true;
+  $('bottom').hidden=false;
   view=mode;
   for(const button of $('views').children) {
     const active=button.dataset.view===mode;
@@ -188,6 +192,17 @@ function compare(q) {
   $('coverage').textContent=why[s.kind]+' '+(t.options.length ?
     'Years need at least five reports per region. Compare only where years overlap.' :
     'No second region shares a year with five or more reports. Try another species or region.');
+  const follow=$('plant-atlas'), destinations=plantLinks(plantNames,t);
+  follow.replaceChildren();
+  follow.hidden=!destinations.length;
+  if (destinations.length) {
+    follow.append(node('strong','Is '+destinations[0].species+' native here?'));
+    for (const {province,href} of destinations) {
+      const a=link(href,'Plant Atlas · '+data.regions[province]+' →');
+      a.referrerPolicy='no-referrer';
+      follow.append(a);
+    }
+  }
   $('yearTitle').textContent=title(s);
   options('year',t.rows.map(r=>[r.year,r.year]),t.rows[t.index].year);
   writeSummary(t);
@@ -327,6 +342,13 @@ function jump(year) {
 }
 function restore() {
   const q=query();
+  if (!matchesReport(new URLSearchParams(location.hash.slice(1)),plantNames,data)) {
+    goto('missing');
+    $('missing-report').hidden=false;
+    $('bottom').hidden=true;
+    return;
+  }
+  $('bottom').hidden=false;
   showRegions=q.chart==='canada';
   if (q.view==='calendar') calendarView(q.place,q.year);
   else if (q.view==='guess') ask(q);
@@ -409,6 +431,10 @@ try {
   const response=await fetch('./data/seasons.json');
   if(!response.ok) throw new Error('Missing seasonal summary');
   data=await response.json();
+  try {
+    const names=await fetch('./data/plant-names.json');
+    if (names.ok) plantNames=await names.json();
+  } catch { /* A missing name file must not disable the historical charts. */ }
   start();
 } catch(error) {
   $('loading').hidden=false;

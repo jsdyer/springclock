@@ -4,6 +4,8 @@
 
 <!-- coolcode:guide -->
 Try bunchberry in Nova Scotia and Newfoundland and Labrador. In 1998, the median first bloom was May 24 in Nova Scotia and June 7 in Newfoundland and Labrador. Press Play to replay the 12 shared years. Switch to Calendar to find events recorded in the same region and year, or Guess first to test yourself before seeing the dates. Each region needs at least five qualifying reports per event and year. Participation varies by site and year.
+
+For a matched plant, follow the Plant Atlas link for either region to check its botanical name and recorded status. Return from the atlas to the most recent year with enough reports for that event.
 <!-- /coolcode:guide -->
 
 - [Bunchberry in 1998](https://coolcode.ca/springclock/#kind=bloom&name=Bunchberry&a=NS&b=NL&year=1998) compares 11 and seven distinct site-days. In 12 shared years between 1998 and 2016, Nova Scotia's median was earlier every time. The median lead was 11.5 days over those years, with 246 reports in the comparison.
@@ -28,6 +30,10 @@ The published file contains 32,276 qualifying reports in 85 event and species co
 4. Convert month and day to a shared leap calendar, with January 1 at 1 and March 1 at 61. This convention can shift an interval crossing February 29 by a day relative to elapsed time in a non-leap year. Report count, median and inclusive interpolated 25th and 75th percentiles. The display rounds a half day up, while calculations and downloads retain fractional values.
 5. Compare only shared qualifying years. Subtract the first region’s median date from the second, then compute the median of those signed gaps. Each year has equal weight. Guess first selects randomly from observed pairs with at least four days separating their medians. No score or answer history is retained.
 6. A time series describes the records available. Sampling effort, locations, water bodies and observer identification can all change. These comparisons cannot establish climate trends or first appearances across an entire province.
+
+## Explore the same species
+
+The reviewed mapping in `web/data/plant-names.json` pairs individual [PlantWatch descriptions](https://www.naturewatch.ca/plantwatch/how-to-guide/plant-descriptions/) with unique accepted Plant Atlas VASCAN IDs and scientific names. Keep multi-species groups and unresolved names out. Each build validates names and qualifying years and publishes `data/plant-links.json`. Plant Atlas reads the small public index and sends an exact region, event and year. A missing observation shows a recovery option. Links back carry only the accepted species and region.
 
 ## Expand or customize
 
